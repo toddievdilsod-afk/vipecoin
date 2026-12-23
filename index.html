@@ -1,43 +1,265 @@
-function launch(){
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VIPECOIN</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;padding:15px;background:#101329;color:white;
+ font-family:Arial,sans-serif;text-align:center
+}
+h1{color:#b99aff;font-size:34px}
+h2{color:#c5a5ff}
+.card{
+ max-width:500px;margin:15px auto;padding:18px;
+ background:#202544;border:1px solid #39345f;border-radius:18px
+}
+button{
+ background:#8855ee;color:white;border:0;border-radius:12px;
+ padding:13px 19px;margin:5px;font-size:16px;font-weight:bold
+}
+button:disabled{opacity:.5}
+.balance{font-size:28px;color:#c4a5ff;font-weight:bold}
+#rocket{font-size:65px;display:inline-block}
+#gameArea{
+ height:230px;position:relative;overflow:hidden;
+ background:linear-gradient(#101329,#25204b);
+ border-radius:15px;margin:12px 0
+}
+#ship{position:absolute;left:15%;bottom:15px;font-size:42px}
+.obstacle{position:absolute;font-size:30px;bottom:20px}
+.star{position:absolute;font-size:24px;bottom:20px}
+#score{font-size:25px;color:#c4a5ff}
+.grid{
+ display:grid;grid-template-columns:repeat(5,1fr);
+ gap:7px;max-width:330px;margin:15px auto
+}
+.cell{padding:15px 0;background:#45406c;border-radius:9px}
+.small{color:#aaa;font-size:13px}
+</style>
+</head>
+<body>
+
+<h1>🚀 VIPECOIN</h1>
+
+<div class="card">
+ <div>ТВОЙ БАЛАНС</div>
+ <div class="balance"><span id="balance">1000</span> VPC</div>
+ <div id="player">Игрок</div>
+</div>
+
+<div class="card">
+ <h2>🚀 КОСМИЧЕСКИЙ ПОЛЁТ</h2>
+ <div id="gameArea">
+  <div id="ship">🚀</div>
+ </div>
+ <div>Очки: <span id="score">0</span></div>
+ <p id="rocketText">Готов к полёту?</p>
+ <button id="startButton" onclick="startFlight()">НАЧАТЬ ПОЛЁТ</button>
+ <button id="leftButton" onclick="moveShip(-1)">⬅️</button>
+ <button id="rightButton" onclick="moveShip(1)">➡️</button>
+ <p class="small">Уклоняйся от астероидов и собирай звёзды!</p>
+ <p>Рекорд: <span id="record">0</span></p>
+</div>
+
+<div class="card">
+ <h2>🌌 КОСМИЧЕСКИЕ КЛЕТКИ</h2>
+ <p>Найди звёзды в сетке!</p>
+ <div class="grid" id="grid"></div>
+ <p id="gridText">Новая игра готова.</p>
+ <button onclick="newGrid()">НОВАЯ ИГРА</button>
+</div>
+
+<div class="card">
+ <h2>🎁 ЕЖЕДНЕВНЫЙ БОНУС</h2>
+ <p>Получи 20 VPC</p>
+ <button id="bonusButton" onclick="bonus()">ЗАБРАТЬ БОНУС</button>
+</div>
+
+<div class="card">
+ <h2>👤 ПРОФИЛЬ</h2>
+ <p>Игрок: <span id="profileName">Гость</span></p>
+ <p>Баланс: <span id="profileBalance">1000</span> VPC</p>
+ <p>Рекорд: <span id="profileRecord">0</span></p>
+</div>
+
+<div class="card">
+ <h2>🏆 РЕЗУЛЬТАТЫ</h2>
+ <p id="stats">Пока нет результатов.</p>
+</div>
+
+<div class="card">
+ <h2>👑 АДМИН-ПАНЕЛЬ</h2>
+ <p class="small">Раздел пока демонстрационный. Управление игроками не подключено.</p>
+</div>
+
+<script>
+let balance=Number(localStorage.getItem("vpc")||1000);
+let best=Number(localStorage.getItem("best")||0);
+let playing=false;
+let score=0;
+let shipPosition=15;
+let flightTimer=null;
+let obstacleTimer=null;
+let gridStars=[];
+let gridOpened=[];
+let gridFinished=false;
+
+function update(){
+ document.getElementById("balance").textContent=balance;
+ document.getElementById("profileBalance").textContent=balance;
+ document.getElementById("record").textContent=best;
+ document.getElementById("profileRecord").textContent=best;
+ localStorage.setItem("vpc",balance);
+ localStorage.setItem("best",best);
+ document.getElementById("stats").textContent=
+ "Рекорд полёта: "+best+" очков";
+}
+
+function addPoints(n){
+ balance+=n;
+ update();
+}
+
+function moveShip(direction){
+ if(!playing)return;
+ shipPosition=Math.max(5,Math.min(85,shipPosition+direction*10));
+ document.getElementById("ship").style.left=shipPosition+"%";
+}
+
+function startFlight(){
  if(playing)return;
  playing=true;
+ score=0;
+ shipPosition=15;
+ document.getElementById("score").textContent=score;
+ document.getElementById("ship").style.left="15%";
+ document.getElementById("gameArea").querySelectorAll(".obstacle,.star")
+ .forEach(x=>x.remove());
+ document.getElementById("startButton").disabled=true;
+ document.getElementById("rocketText").textContent="🚀 Полёт начался!";
 
- const rocket=document.getElementById("rocket");
- const text=document.getElementById("rocketText");
- const button=document.getElementById("rocketButton");
+ flightTimer=setInterval(()=>{
+  score++;
+  document.getElementById("score").textContent=score;
+  if(score%10===0)addPoints(1);
+ },500);
 
- rocket.classList.remove("flying");
- void rocket.offsetWidth;
- rocket.classList.add("flying");
- button.disabled=true;
+ obstacleTimer=setInterval(()=>{
+  if(!playing)return;
+  let item=document.createElement("div");
+  let isStar=Math.random()<0.35;
+  item.className=isStar?"star":"obstacle";
+  item.textContent=isStar?"⭐":"☄️";
+  item.style.left=(5+Math.random()*85)+"%";
+  item.style.bottom="210px";
+  document.getElementById("gameArea").appendChild(item);
 
- let start=Date.now();
- let duration=3000+Math.random()*6000;
- let multiplier=1;
-
- text.textContent="🚀 1.00x";
-
- const timer=setInterval(()=>{
-  let elapsed=(Date.now()-start)/1000;
-  multiplier=Math.min(1000,Math.pow(2,elapsed));
-
-  text.textContent="🚀 "+multiplier.toFixed(2)+"x";
-
-  if(Date.now()-start>=duration){
-   clearInterval(timer);
-   rocket.classList.remove("flying");
-
-   let points=Math.min(50,Math.floor(multiplier/2));
-   best=Math.max(best,multiplier);
-   localStorage.setItem("best",best);
-
-   round++;
-   addPoints(points);
-
-   text.textContent="💥 ВЗРЫВ! "+multiplier.toFixed(2)+"x | +"+points+" VPC";
-
-   button.disabled=false;
-   playing=false;
-  }
- },50);
+  let position=210;
+  let fall=setInterval(()=>{
+   position-=5;
+   item.style.bottom=position+"px";
+   if(position<=15){
+    clearInterval(fall);
+    let x=parseFloat(item.style.left);
+    if(Math.abs(x-shipPosition)<10){
+     if(isStar){
+      score+=5;
+      addPoints(2);
+      document.getElementById("score").textContent=score;
+      document.getElementById("rocketText").textContent="⭐ Звезда собрана! +2 VPC";
+     }else{
+      endFlight();
+     }
+    }
+    item.remove();
+   }
+  },60);
+ },900);
 }
+
+function endFlight(){
+ if(!playing)return;
+ playing=false;
+ clearInterval(flightTimer);
+ clearInterval(obstacleTimer);
+ best=Math.max(best,score);
+ localStorage.setItem("best",best);
+ document.getElementById("rocketText").textContent=
+ "🛬 Полёт завершён! Результат: "+score;
+ document.getElementById("startButton").disabled=false;
+ update();
+}
+
+function newGrid(){
+ gridStars=[];
+ gridOpened=[];
+ gridFinished=false;
+ while(gridStars.length<5){
+  let n=Math.floor(Math.random()*25);
+  if(!gridStars.includes(n))gridStars.push(n);
+ }
+ let grid=document.getElementById("grid");
+ grid.innerHTML="";
+ for(let i=0;i<25;i++){
+  let b=document.createElement("button");
+  b.className="cell";
+  b.textContent="❔";
+  b.onclick=()=>openGridCell(i,b);
+  grid.appendChild(b);
+ }
+ document.getElementById("gridText").textContent="Найди 5 звёзд!";
+}
+
+function openGridCell(i,b){
+ if(gridFinished||gridOpened.includes(i))return;
+ gridOpened.push(i);
+ b.disabled=true;
+ if(gridStars.includes(i)){
+  b.textContent="⭐";
+  addPoints(2);
+  document.getElementById("gridText").textContent="Звезда найдена! +2 VPC";
+  if(gridStars.every(n=>gridOpened.includes(n))){
+   gridFinished=true;
+   document.getElementById("gridText").textContent="🎉 Все звёзды найдены!";
+  }
+ }else{
+  b.textContent="🌌";
+ }
+}
+
+function bonus(){
+ let today=new Date().toDateString();
+ if(localStorage.getItem("bonusDate")===today){
+  alert("Бонус уже получен сегодня!");
+  return;
+ }
+ localStorage.setItem("bonusDate",today);
+ addPoints(20);
+ document.getElementById("bonusButton").disabled=true;
+ alert("Получено 20 VPC!");
+}
+
+function init(){
+ let tg=window.Telegram?.WebApp;
+ if(tg){
+  tg.ready();
+  let name=tg.initDataUnsafe?.user?.first_name;
+  if(name){
+   document.getElementById("player").textContent=name;
+   document.getElementById("profileName").textContent=name;
+  }
+ }
+ if(localStorage.getItem("bonusDate")===new Date().toDateString()){
+  document.getElementById("bonusButton").disabled=true;
+ }
+ update();
+ newGrid();
+}
+init();
+</script>
+</body>
+</html>
