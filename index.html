@@ -5,12 +5,44 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIPECOIN</title>
 <style>
-body{margin:0;background:#101329;color:white;font-family:Arial;text-align:center;padding:20px}
-h1{color:#a78bfa;font-size:34px}
-.card{background:#202544;padding:22px;border-radius:18px;margin:18px auto;max-width:360px}
-button{background:#8055e8;color:white;border:0;padding:14px 20px;border-radius:12px;font-size:16px;margin:8px}
-input{padding:13px;width:100px;border-radius:10px;border:0;font-size:18px}
-#result{color:#a78bfa;font-size:18px}
+*{box-sizing:border-box}
+body{
+ margin:0;background:#101329;color:white;
+ font-family:Arial,sans-serif;text-align:center;padding:16px
+}
+h1{color:#a78bfa;font-size:32px}
+.card{
+ background:#202544;padding:20px;border-radius:18px;
+ margin:15px auto;max-width:420px
+}
+button{
+ background:#8055e8;color:white;border:0;
+ padding:13px 18px;border-radius:12px;
+ font-size:15px;margin:6px;cursor:pointer
+}
+button:disabled{opacity:.4}
+input{
+ padding:12px;border-radius:10px;border:0;width:100px
+}
+.balance{font-size:28px;color:#c4b5fd}
+#rocket{font-size:65px;display:inline-block}
+.flying{animation:fly 3s ease-in forwards}
+@keyframes fly{
+ 0%{transform:translateY(0) rotate(-10deg)}
+ 100%{transform:translateY(-180px) rotate(10deg)}
+}
+#field{
+ display:grid;grid-template-columns:repeat(5,1fr);
+ gap:7px;max-width:300px;margin:15px auto
+}
+.cell{
+ background:#39345f;padding:15px 0;
+ border-radius:9px;font-size:22px;margin:0
+}
+.cell.safe{background:#16875b}
+.cell.mine{background:#b33b58}
+.hidden{display:none}
+.small{color:#aaa;font-size:13px}
 </style>
 </head>
 <body>
@@ -20,42 +52,177 @@ input{padding:13px;width:100px;border-radius:10px;border:0;font-size:18px}
 
 <div class="card">
 <h2>💰 Баланс</h2>
-<h2 id="balance">1000 VPC</h2>
+<div class="balance" id="balance">1000 VPC</div>
 </div>
 
 <div class="card">
-<h2>🎯 Угадай число</h2>
-<p>Я загадал число от 1 до 5.</p>
-<input id="guess" type="number" min="1" max="5">
-<br>
-<button onclick="play()">Играть</button>
-<p id="result"></p>
+<h2>🚀 РАКЕТА</h2>
+<div id="rocket">🚀</div>
+<p id="rocketText">Готов к запуску?</p>
+<button id="rocketButton" onclick="launch()">ЗАПУСТИТЬ</button>
+</div>
+
+<div class="card">
+<h2>💣 МИНЫ</h2>
+<p>Найди безопасные клетки на поле 5×5!</p>
+<p id="mineText">За каждую безопасную клетку +1 VPC</p>
+<div id="field"></div>
+<button onclick="newMines()">НОВАЯ ИГРА</button>
+</div>
+
+<div class="card">
+<h2>🎁 Ежедневный бонус</h2>
+<p>Получи бесплатные 20 VPC</p>
+<button onclick="dailyBonus()">ЗАБРАТЬ</button>
+</div>
+
+<div class="card">
+<h2>👤 Профиль</h2>
+<p id="profile">Игрок VIPECOIN</p>
+<p>Лучший результат: <span id="best">0</span></p>
+</div>
+
+<div class="card">
+<h2>🏆 Рейтинг</h2>
+<p>Твой рекорд: <span id="record">0</span> VPC</p>
+<p class="small">Пока локальный рейтинг этого устройства</p>
+</div>
+
+<div class="card">
+<h2>👑 АДМИН-ПАНЕЛЬ</h2>
+<p>Статус: интерфейс подготовлен</p>
+<p class="small">
+Для безопасного управления игроками и балансами
+нужно подключить серверную проверку администратора.
+</p>
 </div>
 
 <script>
-let balance = Number(localStorage.getItem("vpc_balance") || 1000);
-document.getElementById("balance").textContent = balance + " VPC";
+let balance = Number(localStorage.getItem("vpc") || 1000);
+let best = Number(localStorage.getItem("best") || 0);
+let playing = false;
+let revealed = [];
+let mines = [];
 
-function play(){
-let guess = Number(document.getElementById("guess").value);
-
-if(!Number.isInteger(guess) || guess < 1 || guess > 5){
-document.getElementById("result").textContent="Введи число от 1 до 5!";
-return;
+function update(){
+ document.getElementById("balance").textContent=balance+" VPC";
+ document.getElementById("best").textContent=best;
+ document.getElementById("record").textContent=best;
+ localStorage.setItem("vpc",balance);
 }
 
-let secret = Math.floor(Math.random()*5)+1;
+function addPoints(points){
+ balance+=points;
+ update();
+}
 
-if(guess === secret){
-balance += 10;
-localStorage.setItem("vpc_balance",balance);
-document.getElementById("balance").textContent=balance+" VPC";
-document.getElementById("result").textContent="🎉 Победа! +10 VPC";
-}else{
-document.getElementById("result").textContent="Не угадал! Было число "+secret;
+function launch(){
+ if(playing)return;
+ playing=true;
+
+ let rocket=document.getElementById("rocket");
+ let text=document.getElementById("rocketText");
+ let button=document.getElementById("rocketButton");
+
+ rocket.classList.remove("flying");
+ void rocket.offsetWidth;
+ rocket.classList.add("flying");
+ button.disabled=true;
+ text.textContent="🚀 Ракета летит!";
+
+ setTimeout(()=>{
+  rocket.classList.remove("flying");
+  text.textContent="🎉 Полёт завершён! +10 VPC";
+  addPoints(10);
+  best=Math.max(best,10);
+  localStorage.setItem("best",best);
+  update();
+  button.disabled=false;
+  playing=false;
+ },3000);
 }
+
+function newMines(){
+ mines=[];
+ revealed=[];
+ while(mines.length<5){
+  let n=Math.floor(Math.random()*25);
+  if(!mines.includes(n))mines.push(n);
+ }
+ drawField();
+ document.getElementById("mineText").textContent=
+ "Найди безопасные клетки! За каждую +1 VPC";
 }
+
+function drawField(){
+ let field=document.getElementById("field");
+ field.innerHTML="";
+ for(let i=0;i<25;i++){
+  let b=document.createElement("button");
+  b.className="cell";
+  b.textContent=revealed.includes(i)?
+   (mines.includes(i)?"💣":"💎"):"?";
+  if(revealed.includes(i)){
+   b.classList.add(mines.includes(i)?"mine":"safe");
+   b.disabled=true;
+  }else{
+   b.onclick=()=>openCell(i);
+  }
+  field.appendChild(b);
+ }
+}
+
+function openCell(i){
+ if(revealed.includes(i))return;
+ revealed.push(i);
+
+ if(mines.includes(i)){
+  drawField();
+  document.getElementById("mineText").textContent=
+   "💥 Мина найдена! Раунд завершён. VPC не потеряны.";
+  document.querySelectorAll(".cell").forEach((b,index)=>{
+   if(mines.includes(index)){
+    b.textContent="💣";
+    b.classList.add("mine");
+   }
+   b.disabled=true;
+  });
+  return;
+ }
+
+ addPoints(1);
+ drawField();
+ document.getElementById("mineText").textContent=
+  "💎 Отлично! +1 VPC. Продолжай искать!";
+}
+
+function dailyBonus(){
+ let today=new Date().toDateString();
+ if(localStorage.getItem("bonus")==today){
+  alert("Бонус уже получен сегодня!");
+  return;
+ }
+ localStorage.setItem("bonus",today);
+ addPoints(20);
+ alert("🎁 Получено +20 VPC!");
+}
+
+function loadProfile(){
+ let tg=window.Telegram?.WebApp;
+ if(tg){
+  tg.ready();
+  if(tg.initDataUnsafe?.user){
+   document.getElementById("profile").textContent=
+   tg.initDataUnsafe.user.first_name || "Игрок VIPECOIN";
+  }
+ }
+}
+
+update();
+newMines();
+loadProfile();
 </script>
 
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 </body>
 </html>
